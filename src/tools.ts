@@ -217,10 +217,18 @@ export const competitorAds = defineTool({
   execute: (input, ctx) =>
     run(ctx, async (key, ledger) => {
       const ads = await metaAds(key, input.company, ledger, input.country ?? 'US')
-      const top = ads.slice(0, 8)
+      // Same creative often appears once per variant; catalog ads carry raw templates like {{product.brand}}.
+      const seen = new Set<string>()
+      const top = ads
+        .map((a) => (/\{\{.*\}\}/.test(a.body) ? { ...a, body: a.title && !/\{\{/.test(a.title) ? a.title : '(product catalog ad)' } : a))
+        .filter((a) => {
+          const k = `${a.media}:${a.body.slice(0, 80)}`
+          return seen.has(k) ? false : (seen.add(k), true)
+        })
+        .slice(0, 8)
       return {
         company: input.company,
-        activeAdsSeen: ads.length,
+        activeAdsSeen: ads.length >= 30 ? '30+' : ads.length,
         longRunners: ads.filter((a) => (a.daysRunning ?? 0) >= 30).length,
         mediaMix: {
           video: ads.filter((a) => a.media === 'video').length,
