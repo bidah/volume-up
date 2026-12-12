@@ -216,3 +216,31 @@ export async function metaAds(key: string, company: string, ledger: Ledger, coun
     }
   })
 }
+
+// ---------- account lookup (for confirming before tracking) ----------
+
+export type Profile = {
+  platform: 'tiktok' | 'x' | 'instagram'
+  handle: string
+  displayName: string
+  followers: number
+  verified: boolean
+  bio: string
+  url: string
+}
+
+/** Look up one public profile. Free. Returns null when the account doesn't exist or is private. */
+export async function profile(key: string, platform: Profile['platform'], handle: string, ledger: Ledger): Promise<Profile | null> {
+  const r = await monid(key, 'sft', `/free/${platform}/profile`, { body: { handle: cleanHandle(handle) } }, { maxCost: 0, ledger })
+  if (!r.ok || !r.output || r.output.private === true) return null
+  const d = r.output
+  return {
+    platform,
+    handle: d.handle ?? cleanHandle(handle),
+    displayName: d.displayName ?? '',
+    followers: num(d.followers),
+    verified: !!d.verified,
+    bio: String(d.bio ?? '').slice(0, 100),
+    url: d.url ?? '',
+  }
+}

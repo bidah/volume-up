@@ -4,7 +4,7 @@
 import { defineTool, type ToolContext } from '@onkeiki/agents'
 import { Effect, Schema } from 'effect'
 import { Ledger } from './monid'
-import { metaAds, postByUrl, recentPosts, topComments, transcript, cleanHandle, type Platform } from './sources'
+import { metaAds, postByUrl, profile, recentPosts, topComments, transcript, cleanHandle, type Platform, type Profile } from './sources'
 import { findOutliers, multipleVsBaseline, type Outlier } from './radar'
 
 export type Brand = { name: string; tiktok?: string; instagram?: string; x?: string; metaAds?: string }
@@ -39,12 +39,38 @@ const BrandInput = Schema.Struct({
   metaAds: Schema.optional(Schema.String),
 })
 
+export const findAccounts = defineTool({
+  name: 'find_accounts',
+  description:
+    'Look up the real TikTok, X and Instagram accounts for a brand or creator BEFORE tracking it, so the user can ' +
+    'confirm. Pass the name plus your best handle guess per platform (e.g. Notion → x "NotionHQ", tiktok "notionhq"); ' +
+    'without guesses the name itself is tried. Returns each found profile (display name, followers, verified, bio, url) ' +
+    'or null when no such account exists.',
+  input: Schema.Struct({
+    name: Schema.String,
+    tiktok: Schema.optional(Schema.String),
+    x: Schema.optional(Schema.String),
+    instagram: Schema.optional(Schema.String),
+  }),
+  execute: (input, ctx) =>
+    run(ctx, async (key, ledger) => {
+      const guess = slug(input.name)
+      const platforms = ['tiktok', 'x', 'instagram'] as const
+      const found = await Promise.all(
+        platforms.map((p) => profile(key, p, input[p] ?? guess, ledger).catch(() => null)),
+      )
+      const accounts = Object.fromEntries(platforms.map((p, i) => [p, found[i]])) as Record<string, Profile | null>
+      return { name: input.name, accounts, foundAny: found.some(Boolean) }
+    }),
+})
+
 export const trackBrands = defineTool({
   name: 'track_brands',
   description:
-    'Add brands/creators to the user\'s watchlist. Fill in each platform handle you are confident about ' +
-    '(e.g. Cursor → x "cursor_ai"); leave a platform out if unsure. metaAds is the advertiser name in the ' +
-    'Meta Ad Library. Re-adding a brand updates its handles.',
+    'Save brands/creators to the user\'s watchlist. ONLY call this after showing the accounts from find_accounts ' +
+    'and the user confirmed them (yes / ok / correct / 👍). Use exactly the confirmed handles; leave out platforms ' +
+    'that were not found or that the user rejected. metaAds is the advertiser name in the Meta Ad Library. ' +
+    'Re-adding a brand updates its handles.',
   input: Schema.Struct({ brands: Schema.Array(BrandInput) }),
   execute: (input, ctx) =>
     Effect.gen(function* () {
@@ -183,4 +209,4 @@ export const competitorAds = defineTool({
     }),
 })
 
-export const allTools = [trackBrands, untrackBrand, listTracked, breakDownPost, scanRadar, competitorAds]
+export const allTools = [findAccounts, trackBrands, untrackBrand, listTracked, breakDownPost, scanRadar, competitorAds]

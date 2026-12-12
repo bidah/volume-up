@@ -39,7 +39,7 @@ send me this every morning
 
 | You text | TextRadar texts back |
 | --- | --- |
-| `track duolingo, notion, cursor` | Saves the brands with their TikTok / X / Instagram handles to your watchlist |
+| `track duolingo, notion, cursor` | Looks up the real TikTok / X / Instagram accounts (name, followers, verified) and asks you to confirm before saving them to your watchlist |
 | *a TikTok, X, Instagram or YouTube link* | **HOOK** (the spoken or on-screen opener), **FORMAT**, **WHY IT WORKED** (compared to that account's median, plus what commenters said) and **STEAL THIS**, a fill-in-the-blank template |
 | `what's working?` | Scans your watchlist for **outliers**: recent posts doing several times that account's median. Texts the top 3 with links and the pattern they share. |
 | `what ads is Duolingo running?` | Active ads from the **Meta Ad Library**: the video/image mix, which ads have run 30+ days (likely profitable), and the angles they're scaling |
@@ -105,6 +105,7 @@ iPhone ──iMessage──▶ Keiki (agent: prompt, memory, per-user watchlist,
 | `sft /free/instagram/posts` | Instagram baseline | free |
 | `sft /free/youtube/video`, `/transcript`, `/comments` | YouTube breakdowns | free |
 | `sft /free/x/replies` | X replies | free |
+| `sft /free/{tiktok,x,instagram}/profile` | Confirming accounts before tracking | free |
 | `crawl4ai /x/user-tweets` | X account baseline | $0.00013 |
 | `anyapi /twitter.tweet` | Single X post | $0.00012 |
 | `litescrape /instagram/post` | Single Instagram post | $0.00015 |
@@ -115,7 +116,7 @@ iPhone ──iMessage──▶ Keiki (agent: prompt, memory, per-user watchlist,
 | File | What it does |
 | --- | --- |
 | `src/index.ts` | Agent definition: iMessage-style prompt (plain text, short lines, a cost line), tools, `daily_radar` loop. `bun run sync` pushes it to Keiki. |
-| `src/tools.ts` | Keiki tools: `track_brands`, `untrack_brand`, `list_tracked`, `break_down_post`, `scan_radar`, `competitor_ads` |
+| `src/tools.ts` | Keiki tools: `find_accounts`, `track_brands`, `untrack_brand`, `list_tracked`, `break_down_post`, `scan_radar`, `competitor_ads` |
 | `src/sources.ts` | Per-platform Monid fetchers, normalized to one `Post` / `Ad` shape |
 | `src/radar.ts` | Outlier math (pure, unit-tested) |
 | `src/monid.ts` | Monid REST client: run, poll async runs, download large results, cost ledger |
@@ -143,7 +144,7 @@ Then open the agent in the Keiki dashboard → **Channels → Shared iMessage nu
 ## Limitations
 
 - Hooks come from the transcript and caption. There's no frame-by-frame video analysis, so a music-only video's hook is its caption or on-screen text.
-- Platform handles are guessed from brand names when you don't give them. Say `track notion: x=NotionHQ` to fix one.
+- Account lookup tries the brand name and the agent's best handle guess. If the wrong account comes up, reply with the right handle and it looks that one up instead.
 - Instagram account scans take 20–40 s on the free endpoint.
 - Monid's free tier allows 50 calls an hour and 200 a day per workspace. That's plenty for personal use; paid equivalents cost fractions of a cent.
 
