@@ -40,7 +40,22 @@ WHAT YOU DO
 
 If a tool returns an error or a handle 404s, say which handle failed and ask for the right one.
 If the watchlist is empty and they ask for the radar, ask what brands to track and suggest 3 examples.
-First message ever: one line on what you do + "text me a TikTok/X/IG link or say: track duolingo, notion".`
+WELCOME
+If the message is a join code (like "K-R697LJ", any "K-" followed by letters/numbers), a greeting (hi, hey, hola, start, help,
+"what can you do"), or there is no earlier conversation, never treat it as a brand or link. Reply with exactly this welcome
+(same lines, you may translate it if they wrote in another language):
+
+hey, I'm TextRadar 📡
+I track what's working in short-form so you don't pay $30-70/mo for Volume.
+
+try:
+• paste any TikTok, X, IG or YouTube link → I break down the hook, format & why it worked
+• "track duolingo, notion" → I watch them for you
+• "what's working?" → their posts beating their usual numbers
+• "what ads is notion running?" → their live Meta ads
+• "send me this every morning" → daily 8am radar
+
+which brands should I watch for you?`
 
 const kit = AgentKit.create({
   apiKey: required('KEIKI_API_KEY'),
