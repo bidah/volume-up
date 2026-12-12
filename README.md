@@ -39,7 +39,7 @@ send me this every morning
 
 | You text | TextRadar texts back |
 | --- | --- |
-| `track duolingo, notion, cursor` | Looks up the real TikTok / X / Instagram accounts (name, followers, verified) and asks you to confirm before saving them to your watchlist |
+| `track duolingo, notion, cursor` | Finds the brand (offering alternatives when a name is ambiguous), pulls its official TikTok / X / Instagram accounts, shows name, followers and verified status, and asks you to confirm before saving |
 | *a TikTok, X, Instagram or YouTube link* | **HOOK** (the spoken or on-screen opener), **FORMAT**, **WHY IT WORKED** (compared to that account's median, plus what commenters said) and **STEAL THIS**, a fill-in-the-blank template |
 | `what's working?` | Scans your watchlist for **outliers**: recent posts doing several times that account's median. Texts the top 3 with links and the pattern they share. |
 | `what ads is Duolingo running?` | Active ads from the **Meta Ad Library**: the video/image mix, which ads have run 30+ days (likely profitable), and the angles they're scaling |
@@ -105,7 +105,9 @@ iPhone ──iMessage──▶ Keiki (agent: prompt, memory, per-user watchlist,
 | `sft /free/instagram/posts` | Instagram baseline | free |
 | `sft /free/youtube/video`, `/transcript`, `/comments` | YouTube breakdowns | free |
 | `sft /free/x/replies` | X replies | free |
-| `sft /free/{tiktok,x,instagram}/profile` | Confirming accounts before tracking | free |
+| `context.dev /brand/search` | Which brand did you mean? (ranked options) | free |
+| `context.dev /brand/retrieve` | The brand's official social accounts | $0.02 |
+| `sft /free/{tiktok,x,instagram}/profile` | Verifying each account before tracking | free |
 | `crawl4ai /x/user-tweets` | X account baseline | $0.00013 |
 | `anyapi /twitter.tweet` | Single X post | $0.00012 |
 | `litescrape /instagram/post` | Single Instagram post | $0.00015 |
@@ -116,7 +118,7 @@ iPhone ──iMessage──▶ Keiki (agent: prompt, memory, per-user watchlist,
 | File | What it does |
 | --- | --- |
 | `src/index.ts` | Agent definition: iMessage-style prompt (plain text, short lines, a cost line), tools, `daily_radar` loop. `bun run sync` pushes it to Keiki. |
-| `src/tools.ts` | Keiki tools: `find_accounts`, `track_brands`, `untrack_brand`, `list_tracked`, `break_down_post`, `scan_radar`, `competitor_ads` |
+| `src/tools.ts` | Keiki tools: `search_brands`, `find_accounts`, `track_brands`, `untrack_brand`, `list_tracked`, `break_down_post`, `scan_radar`, `competitor_ads` |
 | `src/sources.ts` | Per-platform Monid fetchers, normalized to one `Post` / `Ad` shape |
 | `src/radar.ts` | Outlier math (pure, unit-tested) |
 | `src/monid.ts` | Monid REST client: run, poll async runs, download large results, cost ledger |

@@ -4,7 +4,7 @@
 import { defineTool, type ToolContext } from '@onkeiki/agents'
 import { Effect, Schema } from 'effect'
 import { Ledger } from './monid'
-import { metaAds, postByUrl, profile, recentPosts, topComments, transcript, cleanHandle, type Platform, type Profile } from './sources'
+import { brandSocials, metaAds, postByUrl, profile, searchBrands, recentPosts, topComments, transcript, cleanHandle, type Platform, type Profile } from './sources'
 import { findOutliers, multipleVsBaseline, type Outlier } from './radar'
 
 export type Brand = { name: string; tiktok?: string; instagram?: string; x?: string; metaAds?: string }
@@ -39,28 +39,48 @@ const BrandInput = Schema.Struct({
   metaAds: Schema.optional(Schema.String),
 })
 
+export const searchBrandsTool = defineTool({
+  name: 'search_brands',
+  description:
+    'First step of tracking a company/brand: search a name (free). Returns bestGuess (the most popular brand with ' +
+    'that name) and up to 3 alternatives, each with domain and a one-line description. Continue with find_accounts ' +
+    'using bestGuess.domain and offer the alternatives in the confirmation. bestGuess is null for most ' +
+    'people/creators: then call find_accounts with handle guesses instead.',
+  input: Schema.Struct({ query: Schema.String }),
+  execute: (input, ctx) =>
+    run(ctx, async (key, ledger) => {
+      const matches = await searchBrands(key, input.query, ledger)
+      // Ranked most popular first, so the top match is almost always the one people mean.
+      return { query: input.query, bestGuess: matches[0] ?? null, alternatives: matches.slice(1, 4) }
+    }),
+})
+
 export const findAccounts = defineTool({
   name: 'find_accounts',
   description:
     'Look up the real TikTok, X and Instagram accounts for a brand or creator BEFORE tracking it, so the user can ' +
-    'confirm. Pass the name plus your best handle guess per platform (e.g. Notion → x "NotionHQ", tiktok "notionhq"); ' +
-    'without guesses the name itself is tried. Returns each found profile (display name, followers, verified, bio, url) ' +
-    'or null when no such account exists.',
+    'confirm. Pass domain when the brand came from search_brands: its official socials are used first ($0.02). ' +
+    'Otherwise pass your best handle guesses per platform; without guesses the name is tried. Returns each found ' +
+    'profile (display name, followers, verified, bio, url) or null, and where each handle came from.',
   input: Schema.Struct({
     name: Schema.String,
+    domain: Schema.optional(Schema.String),
     tiktok: Schema.optional(Schema.String),
     x: Schema.optional(Schema.String),
     instagram: Schema.optional(Schema.String),
   }),
   execute: (input, ctx) =>
     run(ctx, async (key, ledger) => {
-      const guess = slug(input.name)
+      const official = input.domain ? await brandSocials(key, input.domain, ledger) : {}
+      const guess = input.domain ? slug(input.domain.split('.')[0]!) : slug(input.name)
       const platforms = ['tiktok', 'x', 'instagram'] as const
-      const found = await Promise.all(
-        platforms.map((p) => profile(key, p, input[p] ?? guess, ledger).catch(() => null)),
-      )
+      const handles = platforms.map((p) => input[p] ?? official[p] ?? guess)
+      const found = await Promise.all(platforms.map((p, i) => profile(key, p, handles[i]!, ledger).catch(() => null)))
       const accounts = Object.fromEntries(platforms.map((p, i) => [p, found[i]])) as Record<string, Profile | null>
-      return { name: input.name, accounts, foundAny: found.some(Boolean) }
+      const source = Object.fromEntries(
+        platforms.map((p) => [p, input[p] ? 'you/agent' : official[p] ? 'official site' : 'guessed from name']),
+      )
+      return { name: input.name, domain: input.domain ?? null, accounts, handleSource: source, foundAny: found.some(Boolean) }
     }),
 })
 
@@ -209,4 +229,4 @@ export const competitorAds = defineTool({
     }),
 })
 
-export const allTools = [findAccounts, trackBrands, untrackBrand, listTracked, breakDownPost, scanRadar, competitorAds]
+export const allTools = [searchBrandsTool, findAccounts, trackBrands, untrackBrand, listTracked, breakDownPost, scanRadar, competitorAds]

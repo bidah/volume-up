@@ -244,3 +244,39 @@ export async function profile(key: string, platform: Profile['platform'], handle
     url: d.url ?? '',
   }
 }
+
+// ---------- brand search (name → which company?) and official socials ----------
+
+export type BrandMatch = { name: string; domain: string; about: string; country: string | null }
+
+/** Free. Up to 10 brands matching a name, most popular first. */
+export async function searchBrands(key: string, query: string, ledger: Ledger): Promise<BrandMatch[]> {
+  const r = await monid(key, 'context.dev', '/brand/search', { queryParams: { query, typoTolerance: 1 } }, { maxCost: 0, ledger })
+  if (!r.ok) return []
+  return (r.output?.results ?? []).slice(0, 6).map((b: any) => ({
+    name: b.name,
+    domain: b.domain,
+    about: String(b.description ?? '').split(/(?<=\.)\s/)[0]!.slice(0, 110),
+    country: b.country ?? null,
+  }))
+}
+
+const handleFromUrl = (url: string): string | null => {
+  const m = url.match(/^https?:\/\/(?:www\.)?[^/]+\/@?([A-Za-z0-9_.]+)/)
+  return m ? m[1]! : null
+}
+
+/** $0.02. Official social accounts listed for a domain (only the platforms we track). */
+export async function brandSocials(key: string, domain: string, ledger: Ledger) {
+  const r = await monid(key, 'context.dev', '/brand/retrieve', { queryParams: { domain, maxSpeed: true } }, { maxCost: 0.03, ledger })
+  const out: { tiktok?: string; x?: string; instagram?: string } = {}
+  if (!r.ok) return out
+  for (const s of r.output?.brand?.socials ?? []) {
+    const h = handleFromUrl(String(s.url ?? ''))
+    if (!h) continue
+    if (s.type === 'x' || s.type === 'twitter') out.x ??= h
+    else if (s.type === 'tiktok') out.tiktok ??= h
+    else if (s.type === 'instagram') out.instagram ??= h
+  }
+  return out
+}
