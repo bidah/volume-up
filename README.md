@@ -2,7 +2,7 @@
 
 **Cancel your [Volume](https://tryvolume.app) subscription. Text your competitive intel instead.**
 
-TextRadar is an iMessage agent that does the core job of Volume: it shows what's working in short-form content and ads, both your competitors' and your market's. There's no dashboard, no login and no $30–70/month plan. You text it a link or a brand name, and it texts back a breakdown, ending with what that answer cost (usually a fraction of a cent).
+TextRadar is an iMessage agent that does the core job of Volume: it shows what's working in short-form content and ads, both your competitors' and your market's. There's no dashboard, no login and no $30–70/month plan. You text it a link or a brand name, and it texts back a breakdown. Each answer costs a fraction of a cent in data.
 
 Built with **[Keiki](https://onkeiki.com)** (the iMessage agent platform) and **[Monid](https://monid.ai)** (pay-per-call data endpoints).
 
@@ -85,7 +85,7 @@ Volume's plan features, from their pricing page, and where TextRadar stands on e
 | Competitor Meta ads | included | $0.0019 |
 | Daily radar for 5 brands, every day for a month | 3–15 competitors max | **≈ $0.02** of data |
 
-The Monid figures are data costs measured in testing. The model's turns run on Keiki's platform credits. Every data-backed reply ends with its own cost line, so you always see what you spent.
+The Monid figures are data costs measured in testing. The model's turns run on Keiki's platform credits. Costs stay out of the chat; they're logged per tool call (and shown by `bun run try`).
 
 ## How it works
 
@@ -117,7 +117,7 @@ iPhone ──iMessage──▶ Keiki (agent: prompt, memory, per-user watchlist,
 
 | File | What it does |
 | --- | --- |
-| `src/index.ts` | Agent definition: iMessage-style prompt (plain text, short lines, a cost line), tools, `daily_radar` loop. `bun run sync` pushes it to Keiki. |
+| `src/index.ts` | Agent definition: iMessage-style prompt (plain text, short lines), tools, `daily_radar` loop. `bun run sync` pushes it to Keiki. |
 | `src/tools.ts` | Keiki tools: `search_brands`, `find_accounts`, `track_brands`, `untrack_brand`, `list_tracked`, `break_down_post`, `scan_radar`, `competitor_ads` |
 | `src/sources.ts` | Per-platform Monid fetchers, normalized to one `Post` / `Ad` shape |
 | `src/radar.ts` | Outlier math (pure, unit-tested) |

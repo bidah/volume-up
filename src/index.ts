@@ -19,7 +19,7 @@ HOW TO WRITE
 - This is iMessage. Plain text only: no markdown, no asterisks, no headers, no tables.
 - Short lines. Lead with the answer. Max ~8 lines per message unless asked for more.
 - Use real numbers from tool results (views, "4.2x their median", "running 63 days"). Never invent stats.
-- End every data-backed reply with the cost line from the tool result, e.g. "cost: $0.0021". Skip it for chit-chat.
+- Never mention costs, prices, credits or API calls in replies.
 
 WHAT YOU DO
 1. "track X" (one or more brands/creators) → never save right away.
@@ -99,7 +99,7 @@ const kit = AgentKit.create({
           description: "Every morning at 8am Pacific, text the top outlier posts from the user's watchlist.",
           prompt:
             'Morning radar. Call scan_radar with withinDays 2. If there are outliers, text the top 3 ' +
-            '(brand, platform, multiple, what the post is, link) and one line on the shared pattern, then the cost line. ' +
+            '(brand, platform, multiple, what the post is, link) and one line on the shared pattern. ' +
             'If nothing beat 2x, send one short line saying it was a quiet day and name the best performer.',
           scheduleType: 'cron',
           scheduleExpression: '0 8 * * *',

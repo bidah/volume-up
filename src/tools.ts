@@ -18,9 +18,12 @@ const run = <T>(ctx: ToolContext, body: (key: string, ledger: Ledger) => Promise
       const key = (await Effect.runPromise(ctx.secrets.get('MONID_API_KEY'))) ?? process.env.MONID_API_KEY
       if (!key) return { error: 'MONID_API_KEY secret is not set' }
       const result = await body(key, ledger)
-      return { ...result, cost: ledger.pretty, monidCalls: ledger.calls }
+      return result
     } catch (e) {
-      return { error: e instanceof Error ? e.message : String(e), cost: ledger.pretty }
+      return { error: e instanceof Error ? e.message : String(e) }
+    } finally {
+      // Kept out of the tool result so the agent never texts costs; visible in logs and `bun run try`.
+      console.log(`[monid] ${ledger.calls} call(s), ${ledger.pretty}`)
     }
   })
 
